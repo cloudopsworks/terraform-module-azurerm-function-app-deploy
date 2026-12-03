@@ -20,7 +20,7 @@ locals {
 
   package_environment = local.package_sha == null ? {} : {
     WEBSITE_RUN_FROM_PACKAGE                     = azurerm_storage_blob.package[0].url
-    WEBSITE_RUN_FROM_PACKAGE_BLOB_MI_RESOURCE_ID = var.settings.identity_id
+    WEBSITE_RUN_FROM_PACKAGE_BLOB_MI_RESOURCE_ID = local.identity_id
   }
 }
 
@@ -44,22 +44,22 @@ resource "azurerm_linux_function_app" "this" {
   name                                           = var.release_name
   resource_group_name                            = var.settings.resource_group
   location                                       = var.settings.location
-  service_plan_id                                = var.settings.service_plan_id
+  service_plan_id                                = local.service_plan_id
   storage_account_name                           = var.settings.storage_account_name
   storage_uses_managed_identity                  = true
   https_only                                     = true
   ftp_publish_basic_authentication_enabled       = false
   webdeploy_publish_basic_authentication_enabled = false
-  key_vault_reference_identity_id                = var.settings.identity_id
+  key_vault_reference_identity_id                = local.identity_id
   app_settings = merge(var.settings.app_settings, local.package_environment, {
     AzureWebJobsStorage__credential = "managedidentity"
-    AzureWebJobsStorage__clientId   = var.settings.storage_identity_client_id
+    AzureWebJobsStorage__clientId   = local.storage_identity_client_id
   })
   tags = var.settings.tags
 
   identity {
     type         = "UserAssigned"
-    identity_ids = [var.settings.identity_id]
+    identity_ids = [local.identity_id]
   }
 
   site_config {
