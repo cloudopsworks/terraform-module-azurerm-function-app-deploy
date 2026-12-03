@@ -3,47 +3,51 @@
 #     Cloud Ops Works LLC - https://cloudops.works/
 #     Find us on:
 #       GitHub: https://github.com/cloudopsworks
-#       WebSite: https://cloudops.works
 #     Distributed Under Apache v2.0 License
-#
 
-# is_hub: false # (Optional) Is this a hub or spoke configuration? Default: false
-variable "is_hub" {
-  description = "Is this a hub or spoke configuration?"
-  type        = bool
-  default     = false
-}
-
-# spoke_def: "001" # (Optional) Spoke ID Number, must be a 3 digit number. Default: "001"
-variable "spoke_def" {
-  description = "Spoke ID Number, must be a 3 digit number"
+variable "release_name" {
+  description = "Stable release name scoped to this Terraform state."
   type        = string
-  default     = "001"
   validation {
-    condition     = (length(var.spoke_def) == 3) && tonumber(var.spoke_def) != null
-    error_message = "The spoke_def must be a 3 digit number as string."
+    condition     = length(trimspace(var.release_name)) > 0
+    error_message = "release_name must not be empty."
   }
 }
 
-# org: # (Required) Organization details
-#   organization_name: "example" # (Required) The name of the organization
-#   organization_unit: "devops"  # (Required) The unit within the organization
-#   environment_type: "production" # (Required) The type of environment (e.g. production, staging)
-#   environment_name: "prod"      # (Required) The name of the environment
-variable "org" {
-  description = "Organization details"
+variable "artifact" {
+  description = "Prepared deployment inputs. Paths are absolute, and image references use a sha256 digest. Set destroy only for a destroy plan."
   type = object({
-    organization_name = string
-    organization_unit = string
-    environment_type  = string
-    environment_name  = string
+    image        = optional(string)
+    package_path = optional(string)
+    static_dir   = optional(string)
+    openapi_path = optional(string)
+    version      = optional(string)
+    destroy      = optional(bool, false)
   })
+  default = {}
 }
 
-# extra_tags: # (Optional) Extra tags to add to the resources. Default: {}
-#   Tag1: "Value1"
-variable "extra_tags" {
-  description = "Extra tags to add to the resources"
-  type        = map(string)
-  default     = {}
+variable "settings" {
+  description = "Linux Azure Function on a supported pre-provisioned service plan, with user-assigned storage access."
+  type = object({
+    resource_group                 = string
+    location                       = string
+    service_plan_id                = string
+    identity_id                    = string
+    storage_account_name           = string
+    storage_identity_client_id     = string
+    package_storage_account_name   = string
+    package_storage_container_name = string
+    runtime = object({
+      node_version            = optional(string)
+      python_version          = optional(string)
+      dotnet_version          = optional(string)
+      dotnet_isolated         = optional(bool)
+      java_version            = optional(string)
+      powershell_core_version = optional(string)
+      use_custom_runtime      = optional(bool, false)
+    })
+    app_settings = optional(map(string), {})
+    tags         = optional(map(string), {})
+  })
 }
